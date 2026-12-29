@@ -412,8 +412,8 @@ impl CaptureIngress {
             translation_context,
             observed_at_ms: unix_time_millis(),
         };
-        self.in_flight.fetch_add(1, Ordering::AcqRel);
-        if !self.accepting.load(Ordering::Acquire) {
+        self.in_flight.fetch_add(1, Ordering::SeqCst);
+        if !self.accepting.load(Ordering::SeqCst) {
             self.in_flight.fetch_sub(1, Ordering::AcqRel);
             self.dropped.fetch_add(1, Ordering::Relaxed);
             return CaptureIngressStatus::Dropped;
@@ -559,8 +559,8 @@ impl FileCaptureSink {
     }
 
     fn close_ingress(&self) {
-        self.ingress.accepting.store(false, Ordering::Release);
-        while self.ingress.in_flight.load(Ordering::Acquire) != 0 {
+        self.ingress.accepting.store(false, Ordering::SeqCst);
+        while self.ingress.in_flight.load(Ordering::SeqCst) != 0 {
             std::thread::yield_now();
         }
     }
